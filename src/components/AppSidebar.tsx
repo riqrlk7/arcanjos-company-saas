@@ -1,75 +1,58 @@
 import {
-  LayoutDashboard,
-  Target,
-  DollarSign,
-  Users,
-  Phone,
-  Handshake,
-  UsersRound,
-  Settings,
-  TrendingUp,
+  LayoutDashboard, Target, DollarSign, Users, Phone, Handshake, UsersRound, Settings, TrendingUp,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
-import { useLocation } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import arcanjoLogo from "@/assets/arcanjos-logo.png";
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar,
 } from "@/components/ui/sidebar";
 
-const mainItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Metas", url: "/metas", icon: Target },
-  { title: "Faturamento", url: "/faturamento", icon: DollarSign },
-  { title: "Clientes", url: "/clientes", icon: Users },
-  { title: "Leads (SDR)", url: "/leads", icon: Phone },
-  { title: "Vendas (Closers)", url: "/closers", icon: Handshake },
-  { title: "Equipe", url: "/equipe", icon: UsersRound },
-  { title: "Métricas", url: "/metricas", icon: TrendingUp },
+const allItems = [
+  { title: "Dashboard", url: "/", icon: LayoutDashboard, roles: ["admin"] },
+  { title: "Metas", url: "/metas", icon: Target, roles: ["admin"] },
+  { title: "Faturamento", url: "/faturamento", icon: DollarSign, roles: ["admin"] },
+  { title: "Clientes", url: "/clientes", icon: Users, roles: ["admin", "closer"] },
+  { title: "Leads (SDR)", url: "/leads", icon: Phone, roles: ["admin", "sdr"] },
+  { title: "Vendas (Closers)", url: "/closers", icon: Handshake, roles: ["admin", "closer"] },
+  { title: "Equipe", url: "/equipe", icon: UsersRound, roles: ["admin"] },
+  { title: "Métricas", url: "/metricas", icon: TrendingUp, roles: ["admin"] },
 ];
 
 const bottomItems = [
-  { title: "Configurações", url: "/configuracoes", icon: Settings },
+  { title: "Configurações", url: "/configuracoes", icon: Settings, roles: ["admin"] },
 ];
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
-  const location = useLocation();
+  const { role } = useAuth();
+
+  const visibleItems = allItems.filter((i) => !role || i.roles.includes(role));
+  const visibleBottom = bottomItems.filter((i) => !role || i.roles.includes(role));
 
   return (
     <Sidebar collapsible="icon" className="border-r border-border">
       <SidebarContent className="flex flex-col justify-between h-full pt-4">
         <div>
           <div className="px-4 pb-6 pt-2">
-            {!collapsed && (
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-                  <TrendingUp className="h-4 w-4 text-primary-foreground" strokeWidth={1.5} />
-                </div>
-                <span className="text-sm font-semibold text-foreground tracking-tight">
-                  RevenueOS
-                </span>
+            <div className={`flex items-center ${collapsed ? "justify-center" : "gap-3"}`}>
+              <div className="h-9 w-9 rounded-lg bg-card border border-border flex items-center justify-center glow-red shrink-0">
+                <img src={arcanjoLogo} alt="Arcanjos" className="h-6 w-6 invert" />
               </div>
-            )}
-            {collapsed && (
-              <div className="flex justify-center">
-                <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-                  <TrendingUp className="h-4 w-4 text-primary-foreground" strokeWidth={1.5} />
+              {!collapsed && (
+                <div>
+                  <span className="text-sm font-bold text-foreground tracking-tight block">ARCANJOS</span>
+                  <span className="text-[10px] text-muted-foreground tracking-widest uppercase">COMPANY</span>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
-                {mainItems.map((item) => (
+                {visibleItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton asChild>
                       <NavLink
@@ -92,7 +75,7 @@ export function AppSidebar() {
         <SidebarGroup className="pb-4">
           <SidebarGroupContent>
             <SidebarMenu>
-              {bottomItems.map((item) => (
+              {visibleBottom.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
                     <NavLink

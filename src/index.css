@@ -6,26 +6,26 @@
 
 @layer base {
   :root {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 95%;
+    --background: 0 0% 2.7%;
+    --foreground: 0 0% 100%;
 
-    --card: 240 6% 6.5%;
-    --card-foreground: 0 0% 95%;
+    --card: 240 3% 6.3%;
+    --card-foreground: 0 0% 100%;
 
-    --popover: 240 6% 6.5%;
-    --popover-foreground: 0 0% 95%;
+    --popover: 240 3% 6.3%;
+    --popover-foreground: 0 0% 100%;
 
-    --primary: 217 91% 60%;
+    --primary: 0 100% 59%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 240 5% 12%;
-    --secondary-foreground: 0 0% 80%;
+    --secondary: 240 2% 12%;
+    --secondary-foreground: 0 0% 70%;
 
-    --muted: 240 5% 15%;
-    --muted-foreground: 240 5% 55%;
+    --muted: 240 2% 16%;
+    --muted-foreground: 240 4% 66%;
 
-    --accent: 45 93% 47%;
-    --accent-foreground: 0 0% 5%;
+    --accent: 0 100% 59%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
@@ -33,33 +33,34 @@
     --positive: 142 70% 45%;
     --positive-foreground: 0 0% 100%;
 
-    --border: 240 6% 12%;
-    --input: 240 6% 12%;
-    --ring: 217 91% 60%;
+    --border: 240 3% 14%;
+    --input: 240 3% 14%;
+    --ring: 0 100% 59%;
 
     --radius: 0.75rem;
 
-    --sidebar-background: 240 10% 3.9%;
-    --sidebar-foreground: 240 5% 55%;
-    --sidebar-primary: 217 91% 60%;
+    --sidebar-background: 0 0% 2.7%;
+    --sidebar-foreground: 240 4% 66%;
+    --sidebar-primary: 0 100% 59%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 5% 12%;
-    --sidebar-accent-foreground: 0 0% 95%;
-    --sidebar-border: 240 6% 10%;
-    --sidebar-ring: 217 91% 60%;
+    --sidebar-accent: 240 2% 12%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 240 3% 10%;
+    --sidebar-ring: 0 100% 59%;
 
-    --chart-1: 217 91% 60%;
+    --chart-1: 0 100% 59%;
     --chart-2: 142 70% 45%;
     --chart-3: 45 93% 47%;
     --chart-4: 280 65% 60%;
-    --chart-5: 350 80% 60%;
+    --chart-5: 217 91% 60%;
 
-    --card-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 2px 4px rgba(0,0,0,0.2), 0 12px 24px rgba(0,0,0,0.4);
+    --card-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 2px 4px rgba(0,0,0,0.3), 0 8px 16px rgba(0,0,0,0.4);
+    --glow-primary: 0 0 30px rgba(255, 45, 45, 0.15);
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 95%;
+    --background: 0 0% 2.7%;
+    --foreground: 0 0% 100%;
   }
 }
 
@@ -86,11 +87,15 @@
   }
 
   .card-hover {
-    @apply transition-transform duration-200 hover:-translate-y-0.5;
+    @apply transition-all duration-200 hover:-translate-y-0.5;
     transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 
-  .gold-glow {
-    box-shadow: 0 0 20px rgba(234, 179, 8, 0.2);
+  .glow-red {
+    box-shadow: var(--glow-primary);
+  }
+
+  .glow-green {
+    box-shadow: 0 0 20px rgba(34, 197, 94, 0.15);
   }
 }
