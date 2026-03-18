@@ -4,10 +4,16 @@ import { ProgressBar } from "@/components/ProgressBar";
 import { Target, TrendingUp, AlertTriangle, CheckCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { MonthFilter, filterByMonth } from "@/components/MonthFilter";
+import { useState } from "react";
 
 const formatCurrency = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
 
 export default function Metas() {
+  const now = new Date();
+  const [month, setMonth] = useState(now.getMonth());
+  const [year, setYear] = useState(now.getFullYear());
+
   const { data: goals } = useQuery({
     queryKey: ["goals"],
     queryFn: async () => { const { data } = await supabase.from("goals").select("*"); return data || []; },
@@ -18,7 +24,8 @@ export default function Metas() {
     queryFn: async () => { const { data } = await supabase.from("billing").select("*").eq("tipo", "entrada"); return data || []; },
   });
 
-  const totalRevenue = billing?.reduce((a, b) => a + Number(b.valor), 0) || 0;
+  const mBilling = billing ? filterByMonth(billing, month, year, "data") : [];
+  const totalRevenue = mBilling.reduce((a, b) => a + Number(b.valor), 0);
 
   const goalTypes = [
     { tipo: "diaria", label: "Meta Diária" },
@@ -29,9 +36,12 @@ export default function Metas() {
   return (
     <AppLayout>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground tracking-tight">Metas</h1>
-          <p className="text-sm text-muted-foreground mt-1">Acompanhe o progresso das suas metas</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold text-foreground tracking-tight">Metas</h1>
+            <p className="text-sm text-muted-foreground mt-1">Acompanhe o progresso das suas metas</p>
+          </div>
+          <MonthFilter month={month} year={year} onChange={(m, y) => { setMonth(m); setYear(y); }} />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -54,7 +64,7 @@ export default function Metas() {
                 <div className={`metric-value mb-1 ${exceeded ? "text-primary" : ""}`}>{formatCurrency(totalRevenue)}</div>
                 <p className="text-xs text-muted-foreground mb-4">de {formatCurrency(target)}</p>
                 <ProgressBar value={totalRevenue} max={target || 1} />
-                {!goal && <p className="text-xs text-muted-foreground mt-3 italic">Nenhuma meta definida</p>}
+                {!goal && <p className="text-xs text-muted-foreground mt-3 italic">Nenhuma meta definida — configure em Configurações</p>}
               </motion.div>
             );
           })}

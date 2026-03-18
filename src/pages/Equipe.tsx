@@ -2,12 +2,17 @@ import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { ProgressBar } from "@/components/ProgressBar";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { MonthFilter, filterByMonth } from "@/components/MonthFilter";
+import { useState } from "react";
 
 const formatCurrency = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
 
 export default function Equipe() {
+  const now = new Date();
+  const [month, setMonth] = useState(now.getMonth());
+  const [year, setYear] = useState(now.getFullYear());
+
   const { data: profiles } = useQuery({
     queryKey: ["profiles"],
     queryFn: async () => { const { data } = await supabase.from("profiles").select("*"); return data || []; },
@@ -28,10 +33,13 @@ export default function Equipe() {
     queryFn: async () => { const { data } = await supabase.from("leads").select("*"); return data || []; },
   });
 
+  const mDeals = deals ? filterByMonth(deals, month, year) : [];
+  const mLeads = leads ? filterByMonth(leads, month, year) : [];
+
   const members = profiles?.map((p) => {
     const userRole = roles?.find((r) => r.user_id === p.user_id);
-    const userDeals = deals?.filter((d) => d.closer_id === p.user_id) || [];
-    const userLeads = leads?.filter((l) => l.responsavel_id === p.user_id) || [];
+    const userDeals = mDeals.filter((d) => d.closer_id === p.user_id);
+    const userLeads = mLeads.filter((l) => l.responsavel_id === p.user_id);
     const revenue = userDeals.reduce((a, b) => a + Number(b.valor), 0);
 
     return {
@@ -58,9 +66,12 @@ export default function Equipe() {
   return (
     <AppLayout>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground tracking-tight">Equipe</h1>
-          <p className="text-sm text-muted-foreground mt-1">Performance e ranking</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold text-foreground tracking-tight">Equipe</h1>
+            <p className="text-sm text-muted-foreground mt-1">Performance e ranking</p>
+          </div>
+          <MonthFilter month={month} year={year} onChange={(m, y) => { setMonth(m); setYear(y); }} />
         </div>
 
         {chartData.length > 0 && (
@@ -68,11 +79,11 @@ export default function Equipe() {
             <h3 className="text-sm font-medium text-foreground mb-6">Receita por Membro</h3>
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(240, 3%, 14%)" />
-                <XAxis dataKey="name" stroke="hsl(240, 4%, 50%)" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="hsl(240, 4%, 50%)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
                 <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="vendas" fill="hsl(0, 100%, 59%)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="vendas" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

@@ -6,6 +6,8 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { ProgressBar } from "@/components/ProgressBar";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { MonthFilter, filterByMonth } from "@/components/MonthFilter";
+import { useState } from "react";
 
 const formatCurrency = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
 
@@ -22,77 +24,68 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export default function Dashboard() {
+  const now = new Date();
+  const [month, setMonth] = useState(now.getMonth());
+  const [year, setYear] = useState(now.getFullYear());
+
   const { data: billing } = useQuery({
     queryKey: ["billing"],
-    queryFn: async () => {
-      const { data } = await supabase.from("billing").select("*");
-      return data || [];
-    },
+    queryFn: async () => { const { data } = await supabase.from("billing").select("*"); return data || []; },
   });
 
   const { data: leads } = useQuery({
     queryKey: ["leads-count"],
-    queryFn: async () => {
-      const { data } = await supabase.from("leads").select("*");
-      return data || [];
-    },
+    queryFn: async () => { const { data } = await supabase.from("leads").select("*"); return data || []; },
   });
 
   const { data: deals } = useQuery({
     queryKey: ["deals"],
-    queryFn: async () => {
-      const { data } = await supabase.from("deals").select("*");
-      return data || [];
-    },
+    queryFn: async () => { const { data } = await supabase.from("deals").select("*"); return data || []; },
   });
 
   const { data: goals } = useQuery({
     queryKey: ["goals"],
-    queryFn: async () => {
-      const { data } = await supabase.from("goals").select("*");
-      return data || [];
-    },
+    queryFn: async () => { const { data } = await supabase.from("goals").select("*"); return data || []; },
   });
 
-  const totalRevenue = billing?.filter((b) => b.tipo === "entrada").reduce((a, b) => a + Number(b.valor), 0) || 0;
-  const totalExpenses = billing?.filter((b) => b.tipo === "saida").reduce((a, b) => a + Number(b.valor), 0) || 0;
+  const mBilling = billing ? filterByMonth(billing, month, year, "data") : [];
+  const mLeads = leads ? filterByMonth(leads, month, year) : [];
+  const mDeals = deals ? filterByMonth(deals, month, year) : [];
+
+  const totalRevenue = mBilling.filter((b) => b.tipo === "entrada").reduce((a, b) => a + Number(b.valor), 0);
+  const totalExpenses = mBilling.filter((b) => b.tipo === "saida").reduce((a, b) => a + Number(b.valor), 0);
   const netRevenue = totalRevenue - totalExpenses;
-  const leadsCount = leads?.length || 0;
-  const closedDeals = deals?.filter((d) => d.status === "fechado") || [];
-  const meetingsCount = leads?.filter((l) => l.status === "reuniao").length || 0;
+  const leadsCount = mLeads.length;
+  const closedDeals = mDeals.filter((d) => d.status === "fechado");
+  const meetingsCount = mLeads.filter((l) => l.status === "reuniao").length;
   const conversionRate = leadsCount > 0 ? ((closedDeals.length / leadsCount) * 100) : 0;
   const avgTicket = closedDeals.length > 0 ? closedDeals.reduce((a, b) => a + Number(b.valor), 0) / closedDeals.length : 0;
   const monthlyGoal = goals?.find((g) => g.tipo === "mensal");
   const goalPct = monthlyGoal ? (totalRevenue / Number(monthlyGoal.valor)) * 100 : 0;
 
-  // Monthly revenue chart data
   const monthlyData = Array.from({ length: 12 }, (_, i) => {
-    const month = new Date(2026, i, 1);
-    const monthBilling = billing?.filter((b) => {
-      const d = new Date(b.data);
-      return d.getMonth() === i && d.getFullYear() === 2026 && b.tipo === "entrada";
-    }) || [];
-    return {
-      month: month.toLocaleString("pt-BR", { month: "short" }),
-      revenue: monthBilling.reduce((a, b) => a + Number(b.valor), 0),
-    };
+    const m = new Date(year, i, 1);
+    const mb = billing?.filter((b) => { const d = new Date(b.data); return d.getMonth() === i && d.getFullYear() === year && b.tipo === "entrada"; }) || [];
+    return { month: m.toLocaleString("pt-BR", { month: "short" }), revenue: mb.reduce((a, b) => a + Number(b.valor), 0) };
   });
 
-  // Funnel data
   const funnelStages = [
     { stage: "Leads", value: leadsCount },
-    { stage: "Contato", value: leads?.filter((l) => l.status !== "novo").length || 0 },
+    { stage: "Contato", value: mLeads.filter((l) => l.status !== "novo").length },
     { stage: "Reunião", value: meetingsCount },
-    { stage: "Proposta", value: deals?.filter((d) => d.status === "proposta" || d.status === "fechado").length || 0 },
+    { stage: "Proposta", value: mDeals.filter((d) => d.status === "proposta" || d.status === "fechado").length },
     { stage: "Fechado", value: closedDeals.length },
   ];
 
   return (
     <AppLayout>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-1">Visão geral do desempenho comercial</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold text-foreground tracking-tight">Dashboard</h1>
+            <p className="text-sm text-muted-foreground mt-1">Visão geral do desempenho comercial</p>
+          </div>
+          <MonthFilter month={month} year={year} onChange={(m, y) => { setMonth(m); setYear(y); }} />
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -109,14 +102,14 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
             className="lg:col-span-2 bg-card border border-border rounded-xl p-6 shadow-card">
-            <h3 className="text-sm font-medium text-foreground mb-6">Evolução do Faturamento</h3>
+            <h3 className="text-sm font-medium text-foreground mb-6">Evolução do Faturamento ({year})</h3>
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={monthlyData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(240, 3%, 14%)" />
-                <XAxis dataKey="month" stroke="hsl(240, 4%, 50%)" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="hsl(240, 4%, 50%)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
                 <Tooltip content={<CustomTooltip />} />
-                <Line type="monotone" dataKey="revenue" name="Receita" stroke="hsl(0, 100%, 59%)" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="revenue" name="Receita" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </motion.div>
@@ -135,13 +128,8 @@ export default function Dashboard() {
                       <span className="text-xs font-medium text-foreground">{item.value}</span>
                     </div>
                     <div className="h-6 bg-secondary rounded-md overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${width}%` }}
-                        transition={{ duration: 0.6, delay: i * 0.1 }}
-                        className="h-full rounded-md bg-primary"
-                        style={{ opacity: 1 - i * 0.15 }}
-                      />
+                      <motion.div initial={{ width: 0 }} animate={{ width: `${width}%` }} transition={{ duration: 0.6, delay: i * 0.1 }}
+                        className="h-full rounded-md bg-primary" style={{ opacity: 1 - i * 0.15 }} />
                     </div>
                   </div>
                 );
