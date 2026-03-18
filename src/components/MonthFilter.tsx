@@ -32,7 +32,7 @@ export function MonthFilter({ month, year, onChange }: MonthFilterProps) {
   );
 }
 
-export function filterByMonth<T extends { created_at?: string; data?: string }>(items: T[], month: number, year: number, dateField: keyof T = "created_at"): T[] {
+export function filterByMonth<T>(items: T[], month: number, year: number, dateField: keyof T): T[] {
   return items.filter((item) => {
     const d = new Date(item[dateField] as string);
     return d.getMonth() === month && d.getFullYear() === year;

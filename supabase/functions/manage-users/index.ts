@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
     const { action, ...body } = await req.json();
 
     if (action === "create") {
-      const { email, password, nome, role } = body;
+      const { email, password, nome, role, salario, comissao_percentual } = body;
       const { data, error } = await supabaseAdmin.auth.admin.createUser({
         email,
         password,
@@ -37,6 +37,11 @@ Deno.serve(async (req) => {
       if (error) throw error;
 
       await supabaseAdmin.from("user_roles").insert({ user_id: data.user.id, role });
+      await supabaseAdmin.from("profiles").update({ 
+        salario: salario || 0, 
+        comissao_percentual: comissao_percentual || 0 
+      }).eq("user_id", data.user.id);
+
       return new Response(JSON.stringify({ success: true, user_id: data.user.id }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
@@ -59,16 +64,31 @@ Deno.serve(async (req) => {
     if (action === "delete") {
       const { user_id } = body;
       if (user_id === caller.id) throw new Error("Não pode excluir a si mesmo");
+      
+      // Nullify references in leads and deals to satisfy constraints
+      await supabaseAdmin.from("leads").update({ responsavel_id: null }).eq("responsavel_id", user_id);
+      await supabaseAdmin.from("deals").update({ closer_id: null }).eq("closer_id", user_id);
+      
       await supabaseAdmin.from("user_roles").delete().eq("user_id", user_id);
       await supabaseAdmin.from("profiles").delete().eq("user_id", user_id);
+      
       const { error } = await supabaseAdmin.auth.admin.deleteUser(user_id);
       if (error) throw error;
       return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     if (action === "update_role") {
-      const { user_id, role } = body;
-      await supabaseAdmin.from("user_roles").upsert({ user_id, role }, { onConflict: "user_id" });
+      const { user_id, role, salario, comissao_percentual } = body;
+      if (role) await supabaseAdmin.from("user_roles").upsert({ user_id, role }, { onConflict: "user_id" });
+      
+      const updateData: any = {};
+      if (salario !== undefined) updateData.salario = salario;
+      if (comissao_percentual !== undefined) updateData.comissao_percentual = comissao_percentual;
+      
+      if (Object.keys(updateData).length > 0) {
+        await supabaseAdmin.from("profiles").update(updateData).eq("user_id", user_id);
+      }
+      
       return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
