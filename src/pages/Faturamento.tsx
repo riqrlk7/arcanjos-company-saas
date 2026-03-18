@@ -2,25 +2,34 @@ import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { MonthFilter, filterByMonth } from "@/components/MonthFilter";
+import { useState } from "react";
 
 const formatCurrency = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
 
 export default function Faturamento() {
+  const now = new Date();
+  const [month, setMonth] = useState(now.getMonth());
+  const [year, setYear] = useState(now.getFullYear());
+
   const { data: billing } = useQuery({
     queryKey: ["billing-all"],
     queryFn: async () => { const { data } = await supabase.from("billing").select("*").order("data", { ascending: false }); return data || []; },
   });
 
-  const totalBruto = billing?.filter((b) => b.tipo === "entrada").reduce((a, b) => a + Number(b.valor), 0) || 0;
-  const totalSaida = billing?.filter((b) => b.tipo === "saida").reduce((a, b) => a + Number(b.valor), 0) || 0;
-  const pendente = 0; // Could track payment status in future
+  const filtered = billing ? filterByMonth(billing, month, year, "data") : [];
+  const totalBruto = filtered.filter((b) => b.tipo === "entrada").reduce((a, b) => a + Number(b.valor), 0);
+  const totalSaida = filtered.filter((b) => b.tipo === "saida").reduce((a, b) => a + Number(b.valor), 0);
 
   return (
     <AppLayout>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground tracking-tight">Faturamento</h1>
-          <p className="text-sm text-muted-foreground mt-1">Receitas e despesas do sistema</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold text-foreground tracking-tight">Faturamento</h1>
+            <p className="text-sm text-muted-foreground mt-1">Receitas e despesas do sistema</p>
+          </div>
+          <MonthFilter month={month} year={year} onChange={(m, y) => { setMonth(m); setYear(y); }} />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -53,7 +62,7 @@ export default function Faturamento() {
                 </tr>
               </thead>
               <tbody>
-                {billing?.map((b) => (
+                {filtered.map((b) => (
                   <tr key={b.id} className="border-t border-border/50 hover:bg-secondary/30 transition-colors">
                     <td className="p-4 text-sm text-foreground">{b.descricao || "—"}</td>
                     <td className="p-4">
@@ -65,8 +74,8 @@ export default function Faturamento() {
                     <td className="p-4 text-sm text-muted-foreground">{new Date(b.data).toLocaleDateString("pt-BR")}</td>
                   </tr>
                 ))}
-                {(!billing || billing.length === 0) && (
-                  <tr><td colSpan={4} className="p-8 text-center text-sm text-muted-foreground">Nenhum registro de faturamento</td></tr>
+                {filtered.length === 0 && (
+                  <tr><td colSpan={4} className="p-8 text-center text-sm text-muted-foreground">Nenhum registro neste mês</td></tr>
                 )}
               </tbody>
             </table>
