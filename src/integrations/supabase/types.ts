@@ -14,16 +14,233 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      billing: {
+        Row: {
+          created_at: string
+          data: string
+          deal_id: string | null
+          descricao: string | null
+          id: string
+          tipo: string
+          valor: number
+        }
+        Insert: {
+          created_at?: string
+          data?: string
+          deal_id?: string | null
+          descricao?: string | null
+          id?: string
+          tipo?: string
+          valor?: number
+        }
+        Update: {
+          created_at?: string
+          data?: string
+          deal_id?: string | null
+          descricao?: string | null
+          id?: string
+          tipo?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clients: {
+        Row: {
+          contato: string | null
+          created_at: string
+          id: string
+          mrr: number
+          nome: string
+          produto: string | null
+          status: string
+        }
+        Insert: {
+          contato?: string | null
+          created_at?: string
+          id?: string
+          mrr?: number
+          nome: string
+          produto?: string | null
+          status?: string
+        }
+        Update: {
+          contato?: string | null
+          created_at?: string
+          id?: string
+          mrr?: number
+          nome?: string
+          produto?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      deals: {
+        Row: {
+          closer_id: string | null
+          created_at: string
+          data_fechamento: string | null
+          id: string
+          lead_id: string | null
+          nome: string
+          status: string
+          valor: number
+        }
+        Insert: {
+          closer_id?: string | null
+          created_at?: string
+          data_fechamento?: string | null
+          id?: string
+          lead_id?: string | null
+          nome?: string
+          status?: string
+          valor?: number
+        }
+        Update: {
+          closer_id?: string | null
+          created_at?: string
+          data_fechamento?: string | null
+          id?: string
+          lead_id?: string | null
+          nome?: string
+          status?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deals_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goals: {
+        Row: {
+          created_at: string
+          data_fim: string
+          data_inicio: string
+          id: string
+          tipo: string
+          valor: number
+        }
+        Insert: {
+          created_at?: string
+          data_fim?: string
+          data_inicio?: string
+          id?: string
+          tipo?: string
+          valor?: number
+        }
+        Update: {
+          created_at?: string
+          data_fim?: string
+          data_inicio?: string
+          id?: string
+          tipo?: string
+          valor?: number
+        }
+        Relationships: []
+      }
+      leads: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          nome: string
+          responsavel_id: string | null
+          status: string
+          telefone: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome: string
+          responsavel_id?: string | null
+          status?: string
+          telefone?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome?: string
+          responsavel_id?: string | null
+          status?: string
+          telefone?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          nome: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string
+          id?: string
+          nome?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          nome?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_user_role: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "sdr" | "closer"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +367,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "sdr", "closer"],
+    },
   },
 } as const
